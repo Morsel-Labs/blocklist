@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "updated": "2026-12-27",
+  "sites": [
+    {
+      "domain": "claim-solana.com",
+      "reason": "phishing",
+      "chains": ["all"],
+      "added": "2026-12-27",
+      "evidence": ["https://github.com/scamsniffer/scam-database", "https://github.com/phishdestroy/destroylist"]
+    },
+    {
+      "domain": "jupiter-airdrop.com",
+      "reason": "phishing",
+      "chains": ["all"],
+      "added": "2026-12-27",
+      "evidence": ["https://github.com/scamsniffer/scam-database"]
+    },
+    {
+      "domain": "phantomwallet.io",
+      "reason": "phishing",
+      "chains": ["all"],
+      "added": "2026-12-27",
+      "evidence": ["https://github.com/scamsniffer/scam-database"]
+    }
+  ],
+  "addresses": [],
+  "cleared": []
+}

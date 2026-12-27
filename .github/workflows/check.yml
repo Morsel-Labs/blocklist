@@ -1,0 +1,12 @@
+name: check
+on: { push: {} }
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          git clone --quiet "https://github.com/$GITHUB_REPOSITORY" list
+          cd list && git checkout --quiet "$GITHUB_SHA"
+          node tools/check.mjs
+          node --test tools/rules.test.mjs
