@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { faults, plain } from './rules.mjs';
+import { faults, importFaults, plain } from './rules.mjs';
 const site = (domain, more = {}) => ({ domain, reason: 'phishing', chains: ['all'], added: '2026-12-01', evidence: ['https://example.org/report'], ...more });
 const list = (more = {}) => ({ schema: 1, updated: '2026-12-02', sites: [], addresses: [], cleared: [], ...more });
 const red = (l, re) => assert.match(faults(l, '2026-12-27').join('\n'), re);
@@ -13,7 +13,7 @@ test('known good sites and hosting platforms can never be listed', () => {
   for (const d of ['vercel.app', 'github.io']) red(list({ sites: [site(d)] }), /hosting platform/);
 });
 test('one way to write a site', () => {
-  for (const d of ['Evil.example', 'www.evil.example', 'https://evil.example', 'evil.example/x', 'evil', 'evil..example', 'еvil.example', '1.2.3.4', '']) red(list({ sites: [site(d)] }), /bare domain/);
+  for (const d of ['Evil.example', 'www.evil.example', 'https://evil.example', 'evil.example/x', 'evil', 'evil..example', 'еvil.example', '1.2.3', '1.2.3.400', '']) red(list({ sites: [site(d)] }), /bare domain/);
 });
 test('evidence, reason, dates', () => {
   red(list({ sites: [site('evil.example', { evidence: [] })] }), /evidence is missing/);
@@ -37,4 +37,13 @@ test('addresses of any chain', () => {
   red(a('eip155:1', `0x${'AB'.repeat(20)}`), /not an address/);
   red(a('solana', 'So11111111111111111111111111111111111111112'), /CAIP-2/);
 });
-test('the plain lists', () => assert.equal(plain(list({ sites: [site('evil.example')] }))['domains.json'], '[\n  "evil.example"\n]\n'));
+test('the plain list holds both kinds once, without the cleared ones and what is under them', () => {
+  const l = list({ sites: [site('evil.example')], cleared: [{ domain: 'good.example', cleared: '2026-12-02' }] });
+  const other = { domains: ['1.2.3.4', 'app.good.example', 'bad.example', 'evil.example', 'good.example'] };
+  assert.deepEqual(JSON.parse(plain(l, [other])['domains.json']), ['1.2.3.4', 'bad.example', 'evil.example']);
+});
+test('an imported list cannot name a good site, a platform, or a name twice', () => {
+  const f = (...domains) => importFaults('x', { source: { home: 'h', license: 'l' }, domains }).join('\n');
+  assert.equal(f('a.example', 'b.vercel.app'), '');
+  assert.match(f('jup.ag'), /known good/); assert.match(f('za.com'), /platform/); assert.match(f('b.example', 'a.example'), /order/); assert.match(f('A.example'), /bare/);
+});

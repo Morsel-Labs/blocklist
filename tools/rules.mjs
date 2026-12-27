@@ -1,5 +1,5 @@
 // The rules of blocklist.json. No dependency, so that anybody can run and read them.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 export const REASONS = ['phishing', 'drainer', 'impersonation', 'malware', 'scam'];
 const KINDS = ['program', 'contract', 'wallet', 'token'];
@@ -14,10 +14,13 @@ const HOSTING = new Set(never.sharedHosting);
 /** The one way a site may be written: lower case, no scheme, path, port or www; other alphabets as xn--. */
 export function isDomain(d) {
   if (typeof d !== 'string' || d.length > 253 || d.startsWith('www.')) return false;
+  if (/^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(d)) return true;
   const labels = d.split('.');
   return labels.length >= 2 && labels.every((l) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(l)) && /[a-z]/.test(labels.at(-1));
 }
-const parents = (d) => d.split('.').map((_, i, a) => a.slice(i).join('.')).slice(0, -1);
+const parents = (d) => /^[\d.]+$/.test(d) ? [d] : d.split('.').map((_, i, a) => a.slice(i).join('.')).slice(0, -1);
+export const isHostingOrGood = (d) => HOSTING.has(d) || parents(d).some((p) => KNOWN_GOOD.has(p) && !HOSTING.has(p));
+export const sortNames = (a) => a.sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
 const isDay = (s) => DAY.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
 const onlyKeys = (o, keys) => Object.keys(o).filter((k) => !keys.includes(k));
 
@@ -80,8 +83,29 @@ export function faults(list, today = new Date().toISOString().slice(0, 10)) {
   return out;
 }
 
-/** The plain lists made from blocklist.json, for programs that only want names. */
-export const plain = (list) => ({
-  'domains.json': `${JSON.stringify(list.sites.map((e) => e.domain), null, 2)}\n`,
-  'cleared.json': `${JSON.stringify(list.cleared.map((e) => e.domain), null, 2)}\n`,
-});
+/** Faults of a list taken over from somebody else. */
+export function importFaults(name, imported) {
+  const d = imported?.domains;
+  if (!Array.isArray(d) || !d.length || !imported.source?.home || !imported.source?.license) return [`${name}: source or names are missing`];
+  const out = [];
+  d.forEach((x, i) => {
+    if (!isDomain(x)) out.push(`${name}: not a bare domain: ${x}`);
+    else if (isHostingOrGood(x)) out.push(`${name}: a known good site or a hosting platform: ${x}`);
+    if (i && !(d[i - 1] < x)) out.push(`${name}: twice or not in order: ${x}`);
+  });
+  return out;
+}
+
+/** The plain lists, for programs that only want names: ours and the imported ones together, without the cleared. */
+export function plain(list, imports = []) {
+  const cleared = new Set(list.cleared.map((e) => e.domain));
+  const all = new Set([...list.sites.map((e) => e.domain), ...imports.flatMap((i) => i.domains)]);
+  const names = sortNames([...all].filter((d) => !parents(d).some((p) => cleared.has(p))));
+  return {
+    'domains.json': `${JSON.stringify(names, null, 1)}\n`,
+    'cleared.json': `${JSON.stringify(list.cleared.map((e) => e.domain), null, 1)}\n`,
+  };
+}
+
+export const readImports = () => readdirSync(new URL('../imported/', import.meta.url)).filter((f) => f.endsWith('.json')).sort()
+  .map((f) => [f, JSON.parse(readFileSync(new URL(`../imported/${f}`, import.meta.url), 'utf8'))]);

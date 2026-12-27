@@ -20,13 +20,16 @@ Pull requests and issues are closed on purpose. Only Morsel Labs changes this li
 ## Files
 | File | What |
 |---|---|
-| [`blocklist.json`](blocklist.json) | The list itself, with the reason, the date and the evidence of each entry |
-| [`domains.json`](domains.json) | Only the listed domains |
+| [`domains.json`](domains.json) | **Every listed site**, names only. The file most programs want. GitHub shows it only as [raw text](https://raw.githubusercontent.com/Morsel-Labs/blocklist/main/domains.json), because it is long |
+| [`blocklist.json`](blocklist.json) | The sites and addresses we listed ourselves, with the reason, the date and the evidence of each |
+| [`imported/polkadot-js.json`](imported/polkadot-js.json) | Sites taken over from [polkadot-js/phishing](https://github.com/polkadot-js/phishing), a public list kept by its community |
 | [`cleared.json`](cleared.json) | Only the domains we checked and found good |
 
-`domains.json` and `cleared.json` are made from `blocklist.json`.
+`domains.json` and `cleared.json` are made from the others. A cleared site is left out even when an imported list names it.
 
-## How to read an entry
+We left out a few names of the imported list that are whole platforms, much visited sites without a second source, or sites another security list has cleared. They stand in [`tools/held.json`](tools/held.json). **Being there is no accusation.**
+
+## How to read an entry of ours
 ```json
 {
   "domain": "example.com",
@@ -48,6 +51,9 @@ Pull requests and issues are closed on purpose. Only Morsel Labs changes this li
 https://raw.githubusercontent.com/Morsel-Labs/blocklist/main/domains.json
 ```
 Ask at most every few minutes, keep your last good copy, and check a site on the user's own device, so that nobody learns which sites a person visits.
+
+## Licence
+Our own part is under the [MIT licence](LICENSE). The part from polkadot-js/phishing is under the Apache License 2.0 ([text](LICENSES/polkadot-js-phishing-Apache-2.0.txt)). We changed it: names written in one form, doubles removed, and the names in `tools/held.json` left out.
 
 The list is given as it is. A site that is not on it is not proven safe.
 
